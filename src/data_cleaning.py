@@ -3,7 +3,10 @@ import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 
 
-def load_and_preprocessing(csv_path: str):
+def load_and_preprocessing(
+        csv_path: str,
+        preprocess: bool = True
+) -> tuple[dict[int, str], np.ndarray, np.ndarray]:
     data = pd.read_csv(csv_path)
 
     # Renaming the columns by removing leading whitespace
@@ -18,9 +21,15 @@ def load_and_preprocessing(csv_path: str):
     data.dropna(inplace=True)
 
     # Convert categorical label to numerical label
-    # Label 0: 162138, Label 1: 1470, Label 3: 652, Label 2: 21
     le = LabelEncoder()
     data['Label'] = le.fit_transform(data['Label'])
+
+    id2label = {i: le.classes_[i] for i in range(len(le.classes_))}
+
+    if not preprocess:
+        X = data.drop('Label', axis=1).values.copy()
+        y = data['Label'].values.copy().reshape(-1, 1)
+        return id2label, X, y
 
     # Reduce memory usage
     for col in data.columns:
@@ -46,4 +55,9 @@ def load_and_preprocessing(csv_path: str):
 
     # Remove Outliers: Pending
 
-    return data
+    # Normalization: Pending
+
+    X = data.drop('Label', axis=1).values.copy()
+    y = data['Label'].values.copy().reshape(-1, 1)
+
+    return id2label, X, y

@@ -1,7 +1,7 @@
 import numpy as np
 from tqdm import tqdm
 
-np.random.seed(20102002)
+np.random.seed(42)
 
 
 class LogisticRegression:
@@ -48,7 +48,7 @@ class LogisticRegression:
 
             loss = -np.sum(sample_weights * label_one_hot * np.log(y_predicts + 1e-15)) / N
             if abs(prev_loss - loss) < self.tolerance:
-                print(f"Mô hình đã hội tụ tại epoch {iteration + 1}.")
+                print(f"Model converges at epoch {iteration + 1}.")
                 return
 
             prev_loss = loss
