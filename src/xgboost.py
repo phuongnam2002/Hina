@@ -125,6 +125,7 @@ class XGBoostClassifier:
         self.n_classes = len(np.unique(y))
         raw_predictions = np.zeros((n_samples, self.n_classes))
 
+        y = y.reshape(-1)
         y_one_hot = np.eye(self.n_classes)[y.astype(int)]
 
         for _ in tqdm(range(self.n_estimators), desc="Training XGBoost"):

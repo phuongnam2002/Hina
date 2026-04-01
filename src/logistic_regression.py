@@ -39,8 +39,8 @@ class LogisticRegression:
 
         sample_weights = np.ones((N, 1))
         if self.class_weight:
-            for i in range(N):
-                sample_weights[i] = self.class_weight.get(y[i], 1.0)
+            for i in tqdm(range(N)):
+                sample_weights[i] = self.class_weight.get(y[i][0], 1.0)
 
         for iteration in tqdm(range(self.max_iter)):
             Z = np.dot(X, self.W) + self.b
