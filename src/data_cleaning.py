@@ -1,12 +1,11 @@
 import numpy as np
 import pandas as pd
 from collections import Counter
+
 from sklearn.decomposition import PCA
-from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.ensemble import IsolationForest
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler, LabelEncoder
-from sklearn.utils import shuffle
 
 np.random.seed(42)
 
@@ -37,7 +36,7 @@ def custom_train_test_split(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, n
         data_class = [X[i] for i, j in enumerate(flatten_label) if j == key][:100]
         label_class = [key] * len(data_class)
 
-        class_train, class_test, label_train, label_test = train_test_split(data_class, label_class, test_size=0.4)
+        class_train, class_test, label_train, label_test = train_test_split(data_class, label_class, test_size=0.25)
 
         if X_train is None:
             X_train = class_train
@@ -50,9 +49,36 @@ def custom_train_test_split(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, n
             X_test = np.append(X_test, class_test, axis=0)
             y_test = np.append(y_test, label_test, axis=0)
 
-    X_train, y_train = shuffle(X_train, y_train)
+    class0 = [X_train[i] for i in range(len(X_train)) if y_train[i] == 0]
+    class1 = [X_train[i] for i in range(len(X_train)) if y_train[i] == 1]
+    class2 = [X_train[i] for i in range(len(X_train)) if y_train[i] == 2]
+    class3 = [X_train[i] for i in range(len(X_train)) if y_train[i] == 3]
 
-    return X_train, y_train.reshape(-1, 1), X_test, y_test.reshape(-1, 1)
+    min_len = min(len(class0), len(class1), len(class2), len(class3))
+    new_train, new_label = [], []
+    for x, y, z, t in zip(class0, class1, class2, class3):
+        new_train.append(x)
+        new_train.append(y)
+        new_train.append(z)
+        new_train.append(t)
+
+        new_label.append(0)
+        new_label.append(1)
+        new_label.append(2)
+        new_label.append(3)
+
+    X_train = new_train + class0[min_len:] + class1[min_len:] + class2[min_len:] + class3[min_len:]
+    y_train = (
+            new_label + [0] * len(class0[min_len:]) + [1] * len(class1[min_len:])
+            + [2] * len(class2[min_len:]) + [3] * len(class3[min_len:])
+    )
+
+    return (
+        np.array(X_train),
+        np.array(y_train).reshape(-1, 1),
+        X_test,
+        y_test.reshape(-1, 1)
+    )
 
 
 def load_and_preprocessing(
@@ -107,10 +133,8 @@ def load_and_preprocessing(
 
     # Feature Engineering
     if feature_engineering:
-        # pca = PCA(n_components=n_components)
-        # X = pca.fit_transform(X)
-        k_best = SelectKBest(score_func=f_classif, k=n_components)
-        X = k_best.fit_transform(X, y)
+        pca = PCA(n_components=n_components)
+        X = pca.fit_transform(X)
 
         return id2label, X, y
 

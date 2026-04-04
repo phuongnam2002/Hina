@@ -150,12 +150,14 @@ class RandomForest:
         return X[indices], y[indices]
 
     def fit(self, X: np.ndarray, y: np.ndarray):
+        print('_________Training Random Forest________')
+
         self.trees = []
 
         if len(y.shape) == 1:
             y = y.reshape(-1, 1)
 
-        for _ in tqdm(range(self.n_trees), desc="Training Forest"):
+        for _ in tqdm(range(self.n_trees)):
             X_sample, y_sample = self.bootstrap_samples(X, y)
 
             tree = DecisionTree(

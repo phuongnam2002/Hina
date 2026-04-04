@@ -122,6 +122,8 @@ class DecisionTree:
         return Node(value=leaf_value)
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> None:
+        print('_________Training Decision Tree________')
+
         dataset = np.concatenate((X, y), axis=1)
         self.root = self.build_tree(dataset)
 

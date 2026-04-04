@@ -121,6 +121,8 @@ class XGBoostClassifier:
         self.learning_rate = learning_rate
 
     def fit(self, X: np.ndarray, y: np.ndarray) -> None:
+        print('_________Training XGBoost________')
+
         n_samples = X.shape[0]
         self.n_classes = len(np.unique(y))
         raw_predictions = np.zeros((n_samples, self.n_classes))
@@ -128,7 +130,7 @@ class XGBoostClassifier:
         y = y.reshape(-1)
         y_one_hot = np.eye(self.n_classes)[y.astype(int)]
 
-        for _ in tqdm(range(self.n_estimators), desc="Training XGBoost"):
+        for _ in tqdm(range(self.n_estimators)):
             current_iteration_trees = []
             probs = softmax(raw_predictions)
 
