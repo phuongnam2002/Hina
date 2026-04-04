@@ -162,3 +162,37 @@ class XGBoostClassifier:
     def predict(self, X: np.ndarray) -> np.ndarray:
         probs = self.predict_proba(X)
         return np.argmax(probs, axis=1)
+
+
+if __name__ == '__main__':
+    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
+    from sklearn.metrics import precision_score, recall_score, f1_score
+
+    id2label, X, y = load_and_preprocessing(
+        csv_path='data/data.csv',
+        normalize=True,
+        preprocess=True,
+        remove_outlier=True,
+        feature_engineering=True,
+        n_components=26,
+    )
+    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+
+    # XGBoost
+    xgboost = XGBoostClassifier(
+        n_estimators=26,
+        learning_rate=0.01,
+        max_depth=100,
+        lambda_reg=1.0,
+        n_classes=4
+    )
+    xgboost.fit(X_train, y_train)
+    y_predict = xgboost.predict(X_test)
+
+    precision = precision_score(y_test, y_predict, average='micro')
+    recall = recall_score(y_test, y_predict, average='micro')
+    f1 = f1_score(y_test, y_predict, average='micro')
+
+    print('Precision:', precision)
+    print('Recall:', recall)
+    print('F1 Score:', f1)

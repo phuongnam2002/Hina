@@ -179,3 +179,38 @@ class RandomForest:
     def most_common_label(y):
         y_list = list(y)
         return max(y_list, key=y_list.count)
+
+
+if __name__ == '__main__':
+    from collections import Counter
+
+    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
+    from sklearn.metrics import precision_score, recall_score, f1_score
+
+    id2label, X, y = load_and_preprocessing(
+        csv_path='data/data.csv',
+        normalize=True,
+        preprocess=True,
+        remove_outlier=True,
+        feature_engineering=True,
+        n_components=37,
+    )
+    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+
+    # Random Forest
+    random_forest = RandomForest(
+        n_trees=14,
+        min_samples=2,
+        max_depth=100,
+        max_features=38
+    )
+    random_forest.fit(X_train, y_train)
+    y_predict = random_forest.predict(X_test)
+
+    precision = precision_score(y_test, y_predict, average='micro')
+    recall = recall_score(y_test, y_predict, average='micro')
+    f1 = f1_score(y_test, y_predict, average='micro')
+
+    print('Precision:', precision)
+    print('Recall:', recall)
+    print('F1 Score:', f1)

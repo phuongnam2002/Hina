@@ -79,3 +79,41 @@ class LogisticRegression:
     def predict(self, X: np.ndarray) -> np.ndarray:
         y_predicts = self.predict_proba(X)
         return np.argmax(y_predicts, axis=1)
+
+
+if __name__ == '__main__':
+    from collections import Counter
+
+    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
+    from sklearn.metrics import precision_score, recall_score, f1_score
+
+    id2label, X, y = load_and_preprocessing(
+        csv_path='data/data.csv',
+        normalize=True,
+        preprocess=True,
+        remove_outlier=True,
+        feature_engineering=True,
+        n_components=2,
+    )
+    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+
+    # Logistic Regression
+    class_weight = Counter(y_train.reshape(-1))
+    class_weight = {k: len(X_train) / (v * len(class_weight)) for k, v in class_weight.items()}
+    logistic_regression = LogisticRegression(
+        max_iter=10000,
+        tolerance=1e-4,
+        learning_rate=0.01,
+        class_weight=class_weight,
+    )
+
+    logistic_regression.fit(X_train, y_train, batch_size=4)
+    y_predict = logistic_regression.predict(X_test)
+
+    precision = precision_score(y_test, y_predict, average='micro')
+    recall = recall_score(y_test, y_predict, average='micro')
+    f1 = f1_score(y_test, y_predict, average='micro')
+
+    print('Precision:', precision)
+    print('Recall:', recall)
+    print('F1 Score:', f1)

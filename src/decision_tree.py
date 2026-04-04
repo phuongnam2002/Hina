@@ -145,3 +145,31 @@ class DecisionTree:
                 return self.make_prediction(x, node.left)
             else:
                 return self.make_prediction(x, node.right)
+
+
+if __name__ == '__main__':
+    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
+    from sklearn.metrics import precision_score, recall_score, f1_score
+
+    id2label, X, y = load_and_preprocessing(
+        csv_path='data/data.csv',
+        normalize=True,
+        preprocess=True,
+        remove_outlier=True,
+        feature_engineering=True,
+        n_components=60,
+    )
+    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+
+    # Decision Tree
+    decision_tree = DecisionTree(min_samples=2, max_depth=100)
+    decision_tree.fit(X_train, y_train)
+    y_predict = decision_tree.predict(X_test)
+
+    precision = precision_score(y_test, y_predict, average='micro')
+    recall = recall_score(y_test, y_predict, average='micro')
+    f1 = f1_score(y_test, y_predict, average='micro')
+
+    print('Precision:', precision)
+    print('Recall:', recall)
+    print('F1 Score:', f1)
