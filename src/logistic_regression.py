@@ -82,20 +82,18 @@ class LogisticRegression:
 
 
 if __name__ == '__main__':
+    import pandas as pd
     from collections import Counter
-
-    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
     from sklearn.metrics import precision_score, recall_score, f1_score
 
-    id2label, X, y = load_and_preprocessing(
-        csv_path='data/data.csv',
-        normalize=True,
-        preprocess=True,
-        remove_outlier=True,
-        feature_engineering=True,
-        n_components=2,
-    )
-    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+    train = pd.read_csv('data/train.csv')
+    test = pd.read_csv('data/test.csv')
+
+    X_train = train.drop('Label', axis=1).values
+    y_train = train['Label'].values.copy().reshape(-1, 1)
+
+    X_test = test.drop('Label', axis=1).values
+    y_test = test['Label'].values.copy().reshape(-1, 1)
 
     # Logistic Regression
     class_weight = Counter(y_train.reshape(-1))

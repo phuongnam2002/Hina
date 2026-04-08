@@ -1,8 +1,8 @@
 import numpy as np
-from collections import Counter, defaultdict
+import pandas as pd
+from collections import Counter
 from sklearn.metrics import precision_score, recall_score, f1_score
 
-from src.data_cleaning import custom_train_test_split, load_and_preprocessing
 from src.decision_tree import DecisionTree
 from src.logistic_regression import LogisticRegression
 from src.random_forest import RandomForest
@@ -11,87 +11,70 @@ from src.xgboost import XGBoostClassifier
 np.random.seed(42)
 
 if __name__ == '__main__':
-    result = defaultdict(int)
-    for component in range(1, 61):
-        id2label, X, y = load_and_preprocessing(
-            csv_path='data/data.csv',
-            normalize=True,
-            preprocess=True,
-            remove_outlier=True,
-            feature_engineering=True,
-            n_components=component + 1,
-        )
-        X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+    train = pd.read_csv('data/train.csv')
+    test = pd.read_csv('data/test.csv')
 
-        # Logistic Regression
-        class_weight = Counter(y_train.reshape(-1))
-        class_weight = {k: len(X_train) / (v * len(class_weight)) for k, v in class_weight.items()}
-        logistic_regression = LogisticRegression(
-            max_iter=10000,
-            tolerance=1e-4,
-            learning_rate=0.01,
-            class_weight=class_weight,
-        )
+    X_train = train.drop('Label', axis=1).values
+    y_train = train['Label'].values.copy().reshape(-1, 1)
 
-        logistic_regression.fit(X_train, y_train, batch_size=4)
-        y_predict = logistic_regression.predict(X_test)
+    X_test = test.drop('Label', axis=1).values
+    y_test = test['Label'].values.copy().reshape(-1, 1)
 
-        precision = precision_score(y_test, y_predict, average='micro')
-        recall = recall_score(y_test, y_predict, average='micro')
-        f1 = f1_score(y_test, y_predict, average='micro')
+    results = {}
+    # Logistic Regression
+    class_weight = Counter(y_train.reshape(-1))
+    class_weight = {k: len(X_train) / (v * len(class_weight)) for k, v in class_weight.items()}
+    logistic_regression = LogisticRegression(
+        max_iter=1000,
+        tolerance=1e-4,
+        learning_rate=0.01,
+        class_weight=None,
+    )
 
-        if f1 > result['logistic_regression_f1']:
-            result['logistic_regression_f1'] = f1
-            result['logistic_regression_component'] = component + 1
+    logistic_regression.fit(X_train, y_train, batch_size=4)
+    y_predict_logistic = logistic_regression.predict(X_test)
 
-        # Decision Tree
-        decision_tree = DecisionTree(min_samples=2, max_depth=100)
-        decision_tree.fit(X_train, y_train)
-        y_predict = decision_tree.predict(X_test)
+    results['precision_logistic_regression'] = precision_score(y_test, y_predict_logistic, average='micro')
+    results['recall_logistic_regression'] = recall_score(y_test, y_predict_logistic, average='micro')
+    results['f1_logistic_regression'] = f1_score(y_test, y_predict_logistic, average='micro')
 
-        precision = precision_score(y_test, y_predict, average='micro')
-        recall = recall_score(y_test, y_predict, average='micro')
-        f1 = f1_score(y_test, y_predict, average='micro')
+    # Decision Tree
+    decision_tree = DecisionTree(min_samples=2, max_depth=100)
+    decision_tree.fit(X_train, y_train)
+    y_predict_decision = decision_tree.predict(X_test)
 
-        if f1 > result['decision_tree_f1']:
-            result['decision_tree_f1'] = f1
-            result['decision_tree_component'] = component + 1
+    results['precision_decision_tree'] = precision_score(y_test, y_predict_decision, average='micro')
+    results['recall_decision_tree'] = recall_score(y_test, y_predict_decision, average='micro')
+    results['f1_decision_tree'] = f1_score(y_test, y_predict_decision, average='micro')
 
-        # Random Forest
-        random_forest = RandomForest(
-            n_trees=(component + 1) // 2,
-            min_samples=2,
-            max_depth=100,
-            max_features=component + 1
-        )
-        random_forest.fit(X_train, y_train)
-        y_predict = random_forest.predict(X_test)
+    # Random Forest
+    random_forest = RandomForest(
+        n_trees=30,
+        min_samples=2,
+        max_depth=100,
+        max_features=59
+    )
+    random_forest.fit(X_train, y_train)
+    y_predict_random = random_forest.predict(X_test)
 
-        precision = precision_score(y_test, y_predict, average='micro')
-        recall = recall_score(y_test, y_predict, average='micro')
-        f1 = f1_score(y_test, y_predict, average='micro')
+    results['precision_random_forest'] = precision_score(y_test, y_predict_random, average='micro')
+    results['recall_random_forest'] = recall_score(y_test, y_predict_random, average='micro')
+    results['f1_random_forest'] = f1_score(y_test, y_predict_random, average='micro')
 
-        if f1 > result['random_forest_f1']:
-            result['random_forest_f1'] = f1
-            result['random_forest_component'] = component + 1
+    # XGBoost
+    xgboost = XGBoostClassifier(
+        n_estimators=59,
+        learning_rate=0.01,
+        max_depth=100,
+        lambda_reg=1.0,
+        n_classes=4
+    )
+    xgboost.fit(X_train, y_train)
+    y_predict_xgboost = xgboost.predict(X_test)
 
-        # XGBoost
-        xgboost = XGBoostClassifier(
-            n_estimators=component + 1,
-            learning_rate=0.01,
-            max_depth=100,
-            lambda_reg=1.0,
-            n_classes=len(class_weight)
-        )
-        xgboost.fit(X_train, y_train)
-        y_predict = xgboost.predict(X_test)
+    results['precision_xgboost'] = precision_score(y_test, y_predict_xgboost, average='micro')
+    results['recall_xgboost'] = recall_score(y_test, y_predict_xgboost, average='micro')
+    results['f1_xgboost'] = f1_score(y_test, y_predict_xgboost, average='micro')
 
-        precision = precision_score(y_test, y_predict, average='micro')
-        recall = recall_score(y_test, y_predict, average='micro')
-        f1 = f1_score(y_test, y_predict, average='micro')
-
-        if f1 > result['xgboost_f1']:
-            result['xgboost_f1'] = f1
-            result['xgboost_component'] = component + 1
-
-    print(result)
+    for k, v in results.items():
+        print(f'{k}: {v}')

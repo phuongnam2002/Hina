@@ -1,6 +1,7 @@
 import numpy as np
 from tqdm import tqdm
 
+np.random.seed(42)\
 
 def softmax(x):
     e_x = np.exp(x - np.max(x, axis=1, keepdims=True))
@@ -165,22 +166,21 @@ class XGBoostClassifier:
 
 
 if __name__ == '__main__':
-    from src.data_cleaning import custom_train_test_split, load_and_preprocessing
+    import pandas as pd
     from sklearn.metrics import precision_score, recall_score, f1_score
 
-    id2label, X, y = load_and_preprocessing(
-        csv_path='data/data.csv',
-        normalize=True,
-        preprocess=True,
-        remove_outlier=True,
-        feature_engineering=True,
-        n_components=26,
-    )
-    X_train, y_train, X_test, y_test = custom_train_test_split(X, y)
+    train = pd.read_csv('data/train.csv')
+    test = pd.read_csv('data/test.csv')
+
+    X_train = train.drop('Label', axis=1).values
+    y_train = train['Label'].values.copy().reshape(-1, 1)
+
+    X_test = test.drop('Label', axis=1).values
+    y_test = test['Label'].values.copy().reshape(-1, 1)
 
     # XGBoost
     xgboost = XGBoostClassifier(
-        n_estimators=26,
+        n_estimators=59,
         learning_rate=0.01,
         max_depth=100,
         lambda_reg=1.0,

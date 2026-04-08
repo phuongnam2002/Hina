@@ -33,7 +33,7 @@ def custom_train_test_split(X: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, n
     unique_class = Counter(flatten_label)
 
     for key, value in unique_class.items():
-        data_class = [X[i] for i, j in enumerate(flatten_label) if j == key][:100]
+        data_class = [X[i] for i, j in enumerate(flatten_label) if j == key]
         label_class = [key] * len(data_class)
 
         class_train, class_test, label_train, label_test = train_test_split(data_class, label_class, test_size=0.25)
